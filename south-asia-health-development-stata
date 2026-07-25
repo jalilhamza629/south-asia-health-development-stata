@@ -1,0 +1,731 @@
+
+  ___  ____  ____  ____  ____ ©
+ /__    /   ____/   /   ____/      17.0
+___/   /   /___/   /   /___/       MP—Parallel Edition
+
+ Statistics and Data Science       Copyright 1985-2021 StataCorp LLC
+                                   StataCorp
+                                   4905 Lakeway Drive
+                                   College Station, Texas 77845 USA
+                                   800-STATA-PC        https://www.stata.com
+                                   979-696-4600        stata@stata.com
+
+Stata license: Unlimited-user 64-core network perpetual
+Serial number: 18461036
+  Licensed to: TEAM BTCR
+               TEAM BTCR
+
+Notes:
+      1. Unicode is supported; see help unicode_advice.
+      2. More than 2 billion observations are allowed; see help obs_advice.
+      3. Maximum number of variables is set to 5,000; see help set_maxvar.
+
+. * ============================================================
+
+. 
+. * PROJECT: WDI Panel Analysis — Pakistan, India, Bangladesh (2000–2023)
+
+. 
+. * Author: Hamza | PIDE
+
+. 
+. * Purpose: Portfolio project demonstrating Stata workflow —
+
+. 
+. *          cleaning, filtering, grouping, comparison, regression, SEM
+
+. 
+. * ============================================================
+
+. 
+. 
+. 
+. clear all
+
+. 
+. set more off
+
+. 
+. cd "C:\Users\ProBook\OneDrive\Documents"
+C:\Users\ProBook\OneDrive\Documents
+
+. 
+. 
+. 
+. * Start a log to record everything (good practice for reproducibility)
+
+. 
+. capture log close
+
+. 
+. log using "WDI_Analysis_Log.txt", text replace
+----------------------------------------------------------------------------------------------------------------------------------------
+      name:  <unnamed>
+       log:  C:\Users\ProBook\OneDrive\Documents\WDI_Analysis_Log.txt
+  log type:  text
+ opened on:  25 Jul 2026, 18:09:04
+
+. 
+. 
+. 
+. * Import raw Excel file
+
+. 
+. import excel "wdi_three_countries.xlsx", sheet("WDI_Data") firstrow clear
+(13 vars, 72 obs)
+
+. 
+. 
+. 
+. * Save as native Stata file
+
+. 
+. save "wdi_three_countries.dta", replace
+(file wdi_three_countries.dta not found)
+file wdi_three_countries.dta saved
+
+. describe
+
+Contains data from wdi_three_countries.dta
+ Observations:            72                  
+    Variables:            13                  25 Jul 2026 18:09
+----------------------------------------------------------------------------------------------------------------------------------------
+Variable      Storage   Display    Value
+    name         type    format    label      Variable label
+----------------------------------------------------------------------------------------------------------------------------------------
+country         str10   %10s                  country
+year            int     %10.0g                year
+population      long    %10.0g                population
+gdp_growth      double  %10.0g                gdp_growth
+life_expectancy double  %10.0g                life_expectancy
+under5_mortal~y double  %10.0g                under5_mortality
+secondary_enr~t double  %10.0g                secondary_enrollment
+fdi_inflow_musd double  %10.0g                fdi_inflow_musd
+poverty_rate    double  %10.0g                poverty_rate
+mobile_subs~100 double  %10.0g                mobile_subs_per100
+gni_percapita~d double  %10.0g                gni_percapita_usd
+urban_pop_gro~h double  %10.0g                urban_pop_growth
+tax_revenue_gdp double  %10.0g                tax_revenue_gdp
+----------------------------------------------------------------------------------------------------------------------------------------
+Sorted by: 
+
+. 
+. codebook, compact
+
+Variable      Obs Unique      Mean       Min       Max  Label
+----------------------------------------------------------------------------------------------------------------------------------------
+country        72      3         .         .         .  country
+year           72     24    2011.5      2000      2023  year
+population     72     72  5.42e+08  1.33e+08  1.46e+09  population
+gdp_growth     72     67  4.708472      1.29      8.36  gdp_growth
+life_expec~y   72     67  67.37694     61.98     73.04  life_expectancy
+under5_mor~y   72     70  59.85139      16.6     106.3  under5_mortality
+secondary_~t   72     70  63.46389      21.4        95  secondary_enrollment
+fdi_inflow~d   66     66  2381.321       229    9649.8  fdi_inflow_musd
+poverty_rate   66     62  23.05909       3.7      41.3  poverty_rate
+mobile_s~100   72     68  53.56667       -.2     107.2  mobile_subs_per100
+gni_percap~d   72     71  732.0431     367.7    1124.9  gni_percapita_usd
+urban_pop_~h   72     61   2.73875      1.68      3.84  urban_pop_growth
+tax_revenu~p   66     61  10.47212      7.91     14.44  tax_revenue_gdp
+----------------------------------------------------------------------------------------------------------------------------------------
+
+. 
+. summarize
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+     country |          0
+        year |         72      2011.5    6.970764       2000       2023
+  population |         72    5.42e+08    5.28e+08   1.33e+08   1.46e+09
+  gdp_growth |         72    4.708472    1.403772       1.29       8.36
+life_expec~y |         72    67.37694    2.737847      61.98      73.04
+-------------+---------------------------------------------------------
+under5_mor~y |         72    59.85139    23.09241       16.6      106.3
+secondary_~t |         72    63.46389    19.33231       21.4         95
+fdi_inflow~d |         66    2381.321    2794.284        229     9649.8
+poverty_rate |         66    23.05909    9.746904        3.7       41.3
+mobile_s~100 |         72    53.56667    32.01342        -.2      107.2
+-------------+---------------------------------------------------------
+gni_percap~d |         72    732.0431    197.4929      367.7     1124.9
+urban_pop_~h |         72     2.73875    .4703009       1.68       3.84
+tax_revenu~p |         66    10.47212    1.331628       7.91      14.44
+
+. 
+. browse
+
+. 
+. misstable summarize
+                                                               Obs<.
+                                                +------------------------------
+               |                                | Unique
+      Variable |     Obs=.     Obs>.     Obs<.  | values        Min         Max
+  -------------+--------------------------------+------------------------------
+  fdi_inflow~d |         6                  66  |     66        229      9649.8
+  poverty_rate |         6                  66  |     62        3.7        41.3
+  tax_revenu~p |         6                  66  |     61       7.91       14.44
+  -----------------------------------------------------------------------------
+
+. * Check for duplicate country-year rows
+
+. 
+. duplicates report country year
+
+Duplicates in terms of country year
+
+--------------------------------------
+   Copies | Observations       Surplus
+----------+---------------------------
+        1 |           72             0
+--------------------------------------
+
+. 
+. duplicates list country year
+
+Duplicates in terms of country year
+
+(0 observations are duplicates)
+
+. 
+. 
+. 
+. * Confirm variable types are correct
+
+. 
+. describe country year population gdp_growth
+
+Variable      Storage   Display    Value
+    name         type    format    label      Variable label
+----------------------------------------------------------------------------------------------------------------------------------------
+country         str10   %10s                  country
+year            int     %10.0g                year
+population      long    %10.0g                population
+gdp_growth      double  %10.0g                gdp_growth
+
+. 
+. 
+. 
+. * Label variables for clarity (professional touch for GitHub readers)
+
+. 
+. label variable gdp_growth "GDP Growth (annual %)"
+
+. 
+. label variable life_expectancy "Life Expectancy at Birth (years)"
+
+. 
+. label variable under5_mortality "Under-5 Mortality Rate (per 1,000)"
+
+. 
+. label variable poverty_rate "Poverty Headcount Ratio (%)"
+
+. 
+. label variable fdi_inflow_musd "FDI Inflows (USD Million)"
+
+. 
+. label variable gni_percapita_usd "GNI per Capita (USD)"
+
+. 
+. label variable tax_revenue_gdp "Tax Revenue (% of GDP)"
+
+. 
+. 
+. 
+. * Encode country as a numeric variable with labels (needed for some models)
+
+. 
+. encode country, generate(country_id)
+
+. 
+. 
+. 
+. * Handle missing values — inspect before deciding
+
+. 
+. list country year fdi_inflow_musd poverty_rate tax_revenue_gdp if missing(fdi_inflow_musd)
+
+     +----------------------------------------------------+
+     |    country   year   fdi_in~d   povert~e   tax_re~p |
+     |----------------------------------------------------|
+  1. |   Pakistan   2000          .       33.7      10.72 |
+ 10. |   Pakistan   2009          .       20.1      11.49 |
+ 35. |      India   2010          .       25.8      10.11 |
+ 59. | Bangladesh   2010          .       28.8       8.86 |
+ 63. | Bangladesh   2014          .          .      10.12 |
+     |----------------------------------------------------|
+ 71. | Bangladesh   2022          .         13          . |
+     +----------------------------------------------------+
+
+. 
+. 
+. 
+. * Option: impute with country-level mean (document this choice clearly in your README)
+
+. 
+. bysort country: egen fdi_mean = mean(fdi_inflow_musd)
+
+. 
+. replace fdi_inflow_musd = fdi_mean if missing(fdi_inflow_musd)
+(6 real changes made)
+
+. 
+. drop fdi_mean
+
+. * Example 1: Keep only post-2010 data
+
+. 
+. preserve
+
+. 
+. keep if year >= 2010
+(30 observations deleted)
+
+. 
+. save "wdi_post2010.dta", replace
+(file wdi_post2010.dta not found)
+file wdi_post2010.dta saved
+
+. 
+. restore
+
+. 
+. 
+. 
+. * Example 2: Filter to a single country
+
+. 
+. preserve
+
+. 
+. keep if country == "Pakistan"
+(48 observations deleted)
+
+. 
+. save "wdi_pakistan_only.dta", replace
+(file wdi_pakistan_only.dta not found)
+file wdi_pakistan_only.dta saved
+
+. 
+. restore
+
+. 
+. 
+. 
+. * Example 3: Filter on a condition (high poverty years)
+
+. 
+. preserve
+
+. 
+. keep if poverty_rate > 20 & !missing(poverty_rate)
+(31 observations deleted)
+
+. 
+. list country year poverty_rate
+
+     +------------------------------+
+     |    country   year   povert~e |
+     |------------------------------|
+  1. | Bangladesh   2005       35.3 |
+  2. | Bangladesh   2003       38.9 |
+  3. | Bangladesh   2002       38.7 |
+  4. | Bangladesh   2011       26.5 |
+  5. | Bangladesh   2001       41.3 |
+     |------------------------------|
+  6. | Bangladesh   2016       20.1 |
+  7. | Bangladesh   2012       28.1 |
+  8. | Bangladesh   2009       27.2 |
+  9. | Bangladesh   2006       32.9 |
+ 10. | Bangladesh   2000       40.3 |
+     |------------------------------|
+ 11. | Bangladesh   2010       28.8 |
+ 12. | Bangladesh   2008       30.7 |
+ 13. | Bangladesh   2004       34.4 |
+ 14. | Bangladesh   2013       24.6 |
+ 15. |      India   2011       22.9 |
+     |------------------------------|
+ 16. |      India   2004       31.3 |
+ 17. |      India   2000       38.6 |
+ 18. |      India   2014       20.3 |
+ 19. |      India   2002       34.8 |
+ 20. |      India   2008       26.7 |
+     |------------------------------|
+ 21. |      India   2010       25.8 |
+ 22. |      India   2013       20.5 |
+ 23. |      India   2009       26.7 |
+ 24. |      India   2006         31 |
+ 25. |      India   2012       22.3 |
+     |------------------------------|
+ 26. |      India   2003       35.5 |
+ 27. |      India   2007       29.6 |
+ 28. |      India   2005       31.4 |
+ 29. |      India   2001       37.1 |
+ 30. |   Pakistan   2012       20.4 |
+     |------------------------------|
+ 31. |   Pakistan   2000       33.7 |
+ 32. |   Pakistan   2005       28.4 |
+ 33. |   Pakistan   2003       28.5 |
+ 34. |   Pakistan   2006       27.5 |
+ 35. |   Pakistan   2001         32 |
+     |------------------------------|
+ 36. |   Pakistan   2004       27.7 |
+ 37. |   Pakistan   2009       20.1 |
+ 38. |   Pakistan   2010         21 |
+ 39. |   Pakistan   2008       22.6 |
+ 40. |   Pakistan   2007       25.5 |
+     |------------------------------|
+ 41. |   Pakistan   2002       31.4 |
+     +------------------------------+
+
+. 
+. restore
+
+. * Mean of each indicator by country (like df.groupby('country').mean())
+
+. 
+. collapse (mean) gdp_growth life_expectancy poverty_rate gni_percapita_usd, by(country)
+
+. 
+. list
+
+     +------------------------------------------------------------+
+     |    country   gdp_gro~h   life_ex~y   poverty~e   gni_per~d |
+     |------------------------------------------------------------|
+  1. | Bangladesh   4.9220833   69.056667   26.409524   641.50833 |
+  2. |      India   5.4904167   67.024583   24.557143    758.8125 |
+  3. |   Pakistan   3.7129167   66.049583   18.816667   795.80833 |
+     +------------------------------------------------------------+
+
+. use "wdi_three_countries.dta", clear
+
+. * Non-destructive group summaries (better for exploration)
+
+. 
+. bysort country: summarize gdp_growth life_expectancy
+
+----------------------------------------------------------------------------------------------------------------------------------------
+-> country = Bangladesh
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+  gdp_growth |         24    4.922083    1.079984        2.5       7.06
+life_expec~y |         24    69.05667    2.474929      64.86      73.04
+
+----------------------------------------------------------------------------------------------------------------------------------------
+-> country = India
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+  gdp_growth |         24    5.490417    1.265359       3.59       8.36
+life_expec~y |         24    67.02458    2.453432      62.98      70.71
+
+----------------------------------------------------------------------------------------------------------------------------------------
+-> country = Pakistan
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+  gdp_growth |         24    3.712917     1.26322       1.29       6.57
+life_expec~y |         24    66.04958    2.466258      61.98      70.08
+
+
+. 
+. 
+. 
+. * Group stats in one clean table
+
+. 
+. tabstat gdp_growth life_expectancy poverty_rate, by(country) statistics(mean sd min max) columns(statistics)
+
+Summary for variables: gdp_growth life_expectancy poverty_rate
+Group variable: country (country)
+
+   country |      Mean        SD       Min       Max
+-----------+----------------------------------------
+Bangladesh |  4.922083  1.079984       2.5      7.06
+           |  69.05667  2.474929     64.86     73.04
+           |  26.40952  9.714469      12.3      41.3
+-----------+----------------------------------------
+     India |  5.490417  1.265359      3.59      8.36
+           |  67.02458  2.453432     62.98     70.71
+           |  24.55714    8.9419         9      38.6
+-----------+----------------------------------------
+  Pakistan |  3.712917   1.26322      1.29      6.57
+           |  66.04958  2.466258     61.98     70.08
+           |  18.81667  9.263658       3.7      33.7
+-----------+----------------------------------------
+     Total |  4.708472  1.403772      1.29      8.36
+           |  67.37694  2.737847     61.98     73.04
+           |  23.05909  9.746904       3.7      41.3
+----------------------------------------------------
+
+. * Create a categorical variable to cross-tab against country
+
+. 
+. egen poverty_cat = cut(poverty_rate), group(3) label
+(6 missing values generated)
+
+. 
+. label define povlbl 0 "Low" 1 "Medium" 2 "High"
+
+. 
+. label values poverty_cat povlbl
+
+. 
+. 
+. 
+. tabulate country poverty_cat
+
+           |           poverty_cat
+   country |       Low     Medium       High |     Total
+-----------+---------------------------------+----------
+Bangladesh |         6          6          9 |        21 
+     India |         6          7          8 |        21 
+  Pakistan |        10          9          5 |        24 
+-----------+---------------------------------+----------
+     Total |        22         22         22 |        66 
+
+. 
+. tabulate country poverty_cat, row column cell chi2
+
++-------------------+
+| Key               |
+|-------------------|
+|     frequency     |
+|  row percentage   |
+| column percentage |
+|  cell percentage  |
++-------------------+
+
+           |           poverty_cat
+   country |       Low     Medium       High |     Total
+-----------+---------------------------------+----------
+Bangladesh |         6          6          9 |        21 
+           |     28.57      28.57      42.86 |    100.00 
+           |     27.27      27.27      40.91 |     31.82 
+           |      9.09       9.09      13.64 |     31.82 
+-----------+---------------------------------+----------
+     India |         6          7          8 |        21 
+           |     28.57      33.33      38.10 |    100.00 
+           |     27.27      31.82      36.36 |     31.82 
+           |      9.09      10.61      12.12 |     31.82 
+-----------+---------------------------------+----------
+  Pakistan |        10          9          5 |        24 
+           |     41.67      37.50      20.83 |    100.00 
+           |     45.45      40.91      22.73 |     36.36 
+           |     15.15      13.64       7.58 |     36.36 
+-----------+---------------------------------+----------
+     Total |        22         22         22 |        66 
+           |     33.33      33.33      33.33 |    100.00 
+           |    100.00     100.00     100.00 |    100.00 
+           |     33.33      33.33      33.33 |    100.00 
+
+          Pearson chi2(4) =   2.8929   Pr = 0.576
+
+. * Correlation matrix
+
+. 
+. correlate gdp_growth life_expectancy poverty_rate fdi_inflow_musd tax_revenue_gdp
+(obs=56)
+
+             | gdp_gr~h life_e~y povert~e fdi_in~d tax_re~p
+-------------+---------------------------------------------
+  gdp_growth |   1.0000
+life_expec~y |   0.1801   1.0000
+poverty_rate |   0.1725  -0.7086   1.0000
+fdi_inflow~d |   0.3449   0.0483  -0.1216   1.0000
+tax_revenu~p |  -0.4255   0.2694  -0.8327  -0.0372   1.0000
+
+
+. 
+. 
+. 
+. * t-test: compare life expectancy between two countries
+
+. 
+. ttest life_expectancy if country=="Pakistan" | country=="India", by(country)
+
+Two-sample t test with equal variances
+------------------------------------------------------------------------------
+   Group |     Obs        Mean    Std. err.   Std. dev.   [95% conf. interval]
+---------+--------------------------------------------------------------------
+   India |      24    67.02458    .5008048    2.453432    65.98859    68.06058
+Pakistan |      24    66.04958    .5034229    2.466258    65.00817    67.09099
+---------+--------------------------------------------------------------------
+Combined |      48    66.53708    .3583774    2.482912    65.81612    67.25805
+---------+--------------------------------------------------------------------
+    diff |                .975    .7100986               -.4543543    2.404354
+------------------------------------------------------------------------------
+    diff = mean(India) - mean(Pakistan)                           t =   1.3730
+H0: diff = 0                                     Degrees of freedom =       46
+
+    Ha: diff < 0                 Ha: diff != 0                 Ha: diff > 0
+ Pr(T < t) = 0.9118         Pr(|T| > |t|) = 0.1764          Pr(T > t) = 0.0882
+
+. 
+. 
+. 
+. * ANOVA: compare across all three countries at once
+
+. 
+. oneway life_expectancy country_id, tabulate
+variable country_id not found
+r(111);
+
+. 
+. anova life_expectancy country_id
+variable country_id not found
+r(111);
+
+. * Baseline OLS: what predicts life expectancy?
+
+. 
+. regress life_expectancy gdp_growth poverty_rate fdi_inflow_musd tax_revenue_gdp secondary_enrollment
+
+      Source |       SS           df       MS      Number of obs   =        56
+-------------+----------------------------------   F(5, 50)        =    703.16
+       Model |  414.241491         5  82.8482982   Prob > F        =    0.0000
+    Residual |  5.89115876        50  .117823175   R-squared       =    0.9860
+-------------+----------------------------------   Adj R-squared   =    0.9846
+       Total |   420.13265        55  7.63877545   Root MSE        =    .34325
+
+--------------------------------------------------------------------------------------
+     life_expectancy | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+---------------------+----------------------------------------------------------------
+          gdp_growth |   .0318687   .0420713     0.76   0.452     -.052634    .1163713
+        poverty_rate |  -.1317327   .0200143    -6.58   0.000    -.1719326   -.0915327
+     fdi_inflow_musd |  -.0003801   .0000206   -18.45   0.000    -.0004215   -.0003387
+     tax_revenue_gdp |  -.4858304   .1112177    -4.37   0.000    -.7092177    -.262443
+secondary_enrollment |   .1165019   .0059486    19.58   0.000     .1045537      .12845
+               _cons |   68.81762   1.934624    35.57   0.000     64.93181    72.70342
+--------------------------------------------------------------------------------------
+
+. 
+. 
+. 
+. * Robust standard errors (more credible, standard practice)
+
+. 
+. regress life_expectancy gdp_growth poverty_rate fdi_inflow_musd tax_revenue_gdp secondary_enrollment, robust
+
+Linear regression                               Number of obs     =         56
+                                                F(5, 50)          =     809.78
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.9860
+                                                Root MSE          =     .34325
+
+--------------------------------------------------------------------------------------
+                     |               Robust
+     life_expectancy | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+---------------------+----------------------------------------------------------------
+          gdp_growth |   .0318687   .0416575     0.77   0.448    -.0518029    .1155403
+        poverty_rate |  -.1317327   .0224716    -5.86   0.000    -.1768682   -.0865971
+     fdi_inflow_musd |  -.0003801   .0000201   -18.95   0.000    -.0004204   -.0003398
+     tax_revenue_gdp |  -.4858304   .1075495    -4.52   0.000    -.7018499   -.2698109
+secondary_enrollment |   .1165019   .0059512    19.58   0.000     .1045484    .1284553
+               _cons |   68.81762   1.951328    35.27   0.000     64.89826    72.73698
+--------------------------------------------------------------------------------------
+
+. 
+. 
+. 
+. * Check multicollinearity
+
+. 
+. estat vif
+
+    Variable |       VIF       1/VIF  
+-------------+----------------------
+poverty_rate |     16.93    0.059062
+tax_revenu~p |     10.84    0.092293
+secondary_~t |      6.19    0.161531
+  gdp_growth |      1.58    0.631582
+fdi_inflow~d |      1.38    0.726838
+-------------+----------------------
+    Mean VIF |      7.38
+
+. 
+. 
+. 
+. * Diagnostic plots
+
+. 
+. rvfplot, yline(0)
+
+. * Simple path model: poverty and FDI affect life expectancy;
+
+. 
+. * GDP growth affects poverty (mediation-style path)
+
+. 
+. 
+. 
+. sem (life_expectancy <- poverty_rate fdi_inflow_musd secondary_enrollment) ///
+invalid use of '/'
+r(198);
+
+. 
+.     (poverty_rate <- gdp_growth tax_revenue_gdp), standardized
+( is not a valid command name
+r(199);
+
+. 
+. 
+. 
+. * Model fit statistics — essential to report
+
+. 
+. estat gof, stats(all)
+estat gof not valid
+r(321);
+
+. 
+. 
+. 
+. * Path diagram (visual — great for a README screenshot)
+
+. 
+. sem, standardized
+last estimates not found
+r(301);
+
+. * Export summary stats table to Excel
+
+. 
+. tabstat gdp_growth life_expectancy poverty_rate, by(country) statistics(mean sd) save
+
+Summary statistics: Mean, SD
+Group variable: country (country)
+
+   country |  gdp_gr~h  life_e~y  povert~e
+-----------+------------------------------
+Bangladesh |  4.922083  69.05667  26.40952
+           |  1.079984  2.474929  9.714469
+-----------+------------------------------
+     India |  5.490417  67.02458  24.55714
+           |  1.265359  2.453432    8.9419
+-----------+------------------------------
+  Pakistan |  3.712917  66.04958  18.81667
+           |   1.26322  2.466258  9.263658
+-----------+------------------------------
+     Total |  4.708472  67.37694  23.05909
+           |  1.403772  2.737847  9.746904
+------------------------------------------
+
+. 
+. * (or use asdoc/outreg2 if installed for regression tables)
+
+. 
+. 
+. 
+. log close
+      name:  <unnamed>
+       log:  C:\Users\ProBook\OneDrive\Documents\WDI_Analysis_Log.txt
+  log type:  text
+ closed on:  25 Jul 2026, 18:13:45
+----------------------------------------------------------------------------------------------------------------------------------------
+
+. 
+graph export "rvfplot.png", replace width(2000)
+regress life_expectancy gdp_growth poverty_rate fdi_inflow_musd tax_revenue_gdp secondary_enrollment, robust
+estat vif
+rvfplot, yline(0)
+graph export "rvfplot_residuals.png", replace width(2000)
